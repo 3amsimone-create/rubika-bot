@@ -55,10 +55,27 @@ while True:
                 chat_id = update.get("chat_id")
 
                 if text and chat_id:
-                    send_message(
-                        chat_id,
-                        "سلام! 👋 پیام شما دریافت شد. به‌زودی پاسخ می‌دهم."
-                    )
+                      user_text = text.strip().lower()
+
+                      if user_text == "/start":
+                        reply = "سلام! به ربات سام خوش اومدی 🌹"
+
+                      elif "سلام" in user_text:
+                          reply = "سلام! خوبی؟ 😊"
+
+                      elif "خوبی" in user_text:
+                          reply = "ممنون، تو چطوری؟ ❤️"
+
+                      elif "اسمت" in user_text:
+                          reply = "من ربات اختصاصی سام هستم 🤖"
+
+                      elif "خداحافظ" in user_text:
+                          reply = "فعلاً! مراقب خودت باش 👋"
+
+                    else:
+                        reply = "پیامت رو دریافت کردم ❤️"
+
+                    send_message(chat_id, reply)
 
             offset = info.get("next_offset_id", offset)
 
