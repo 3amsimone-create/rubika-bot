@@ -1,1 +1,2 @@
+requests
 spluspy>=2.2.11
