@@ -1,12 +1,13 @@
 import os
 import time
 import requests
+import random
 
 # تنظیمات ربات
 TOKEN = os.environ.get("RUBIKA_TOKEN")
 
 if not TOKEN:
-    raise ValueError("RUBIKA_TOKEN تنظیم نشده است!")
+    raise ValueError("توکن ربات تنظیم نشده است!")
 
 API = f"https://botapi.rubika.ir/v3/{TOKEN}/"
 
@@ -18,93 +19,125 @@ def api_request(method, data=None):
         json=data or {},
         timeout=35
     )
-
-    response.raise_for_status()
     return response.json()
 
 
 # ارسال پیام
 def send_message(chat_id, text):
-    return api_request("sendMessage", {
+    api_request("sendMessage", {
         "chat_id": chat_id,
         "text": text
     })
 
 
-# شروع ربات
-print("Sam Bot Started!")
+# پاسخ هوشمند ربات
+def get_reply(text):
+
+    text = text.strip().lower()
+
+    if text == "/start":
+        return "سلام! 🌹 به ربات سام خوش اومدی!"
+
+    elif text == "/help":
+        return "🤖 دستورات ربات سام:\nسلام\nخوبی\nاسمت چیه\nخداحافظ"
+
+    elif "سلام" in text:
+        return "سلام! خوبی؟ 😊"
+
+    elif "خوبی" in text:
+        return "ممنون، تو چطوری؟ 💗"
+
+    elif "اسمت" in text:
+        return "🤖 من ربات اختصاصی سام هستم!"
+
+    elif "خداحافظ" in text:
+        return "فعلاً! مراقب خودت باش 👋"
+
+    elif "درود" in text:
+        return "درود بر تو! 🌹 خوش اومدی"
+
+    elif "ممنون" in text:
+        return "قربون محبتت ❤️"
+
+    elif "صبح بخیر" in text:
+        return "صبح تو هم بخیر! ☀️"
+
+    elif "شب بخیر" in text:
+        return "شب تو هم بخیر! 🌙"
+
+    elif "دوستت دارم" in text:
+        return "چه محبت قشنگی! ❤️"
+
+    elif "ربات" in text:
+        return "🤖 من ربات اختصاصی سام هستم!"
+
+    else:
+        return random.choice([
+            "جالبه! 😊 بیشتر بگو",
+            "پیامت رو دریافت کردم 💗",
+            "چه خبر؟ 🌹",
+            "دارم گوش می‌دم 👀",
+            "بگو ببینم چی شده؟"
+        ])
 
 
-offset = None
+# شروع فعالیت ربات
+def main():
 
-while True:
-    try:
+    offset = None
 
-        data = {
-            "limit": 20
-        }
+    print("Sam Bot is running...")
 
-        if offset:
-            data["offset_id"] = offset
+    while True:
 
-        result = api_request("getUpdates", data)
+        try:
 
-        if result.get("status") == "OK":
+            data = {}
 
-            info = result.get("data", {})
+            if offset:
+                data["offset_id"] = offset
 
-            for update in info.get("updates", []):
+            result = api_request("getUpdates", data)
 
-                if update.get("type") != "NewMessage":
-                    continue
+            if result.get("status") == "OK":
 
-                msg = update.get("new_message", {})
+                info = result.get("data", {})
 
-                if msg.get("sender_type") != "User":
-                    continue
+                for update in info.get("updates", []):
 
-                text = msg.get("text", "")
-                chat_id = update.get("chat_id")
+                    if update.get("type") != "NewMessage":
+                        continue
 
-                if not text or not chat_id:
-                    continue
+                    msg = update.get("new_message", {})
 
-                user_text = text.strip().lower()
+                    if msg.get("sender_type") != "User":
+                        continue
 
-                # پاسخ به پیام‌ها
+                    user_text = msg.get("text", "")
+                    chat_id = update.get("chat_id")
 
-                if user_text == "/start":
+                    if user_text and chat_id:
 
-                    reply = "سلام! به ربات سام خوش اومدی 🌹"
+                        reply = get_reply(user_text)
 
-                elif "سلام" in user_text:
+                        send_message(chat_id, reply)
 
-                    reply = "سلام! خوبی؟ 😊"
+                offset = info.get(
+                    "next_offset_id",
+                    offset
+                )
 
-                elif "خوبی" in user_text:
+            else:
+                print("Rubika API:", result)
 
-                    reply = "ممنون، تو چطوری؟ 💗"
+            time.sleep(3)
 
-                elif "اسمت" in user_text:
+        except Exception as e:
 
-                    reply = "من ربات اختصاصی سام هستم 🤖"
+            print("Error:", e)
 
-                elif "خداحافظ" in user_text:
+            time.sleep(10)
 
-                    reply = "فعلاً! مراقب خودت باش 👋"
 
-                else:
-
-                    reply = "پیامت رو دریافت کردم 💗"
-
-                send_message(chat_id, reply)
-
-            offset = info.get("next_offset_id", offset)
-
-        time.sleep(5)
-
-    except Exception as e:
-
-        print("Error:", e)
-
-        time.sleep(10)
+if __name__ == "__main__":
+    main()
