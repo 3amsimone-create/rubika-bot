@@ -1,112 +1,133 @@
-import os
-import time
 import requests
+import time
 import random
+import os
 
 # تنظیمات ربات
 TOKEN = os.environ.get("RUBIKA_TOKEN")
 
 if not TOKEN:
-    raise ValueError("توکن ربات تنظیم نشده است!")
+    raise ValueError("RUBIKA_TOKEN is missing!")
 
 API = f"https://botapi.rubika.ir/v3/{TOKEN}/"
 
 
-# ارسال درخواست به روبیکا
-def api_request(method, data=None):
+# ارسال پیام
+def send_message(chat_id, text):
+    url = API + "sendMessage"
+
+    payload = {
+        "chat_id": chat_id,
+        "text": text
+    }
+
     response = requests.post(
-        API + method,
-        json=data or {},
-        timeout=35
+        url,
+        json=payload,
+        timeout=20
     )
+
     return response.json()
 
 
-# ارسال پیام
-def send_message(chat_id, text):
-    api_request("sendMessage", {
-        "chat_id": chat_id,
-        "text": text
-    })
-
-
-# پاسخ هوشمند ربات
+# پاسخ های هوشمند ربات
 def get_reply(text):
 
     text = text.strip().lower()
 
     if text == "/start":
-        return "سلام! 🌹 به ربات سام خوش اومدی!"
+        return "سلام! 🌹 به ربات اختصاصی سام خوش اومدی!"
 
     elif text == "/help":
-        return "🤖 دستورات ربات سام:\nسلام\nخوبی\nاسمت چیه\nخداحافظ"
+        return (
+            "🤖 منوی ربات سام\n\n"
+            "سلام - خوشامدگویی\n"
+            "خوبی - احوالپرسی\n"
+            "اسمت چیه - معرفی ربات\n"
+            "ممنون - تشکر\n"
+            "خداحافظ - خداحافظی\n"
+            "/help - راهنما"
+        )
 
-    elif "سلام" in text:
-        return "سلام! خوبی؟ 😊"
+    elif "سلام" in text or "درود" in text:
+        return random.choice([
+            "سلام! سام اومد 🌹",
+            "درود به روی ماهت ❤️",
+            "سلام رفیق! چه خبر؟ 🔥",
+            "خوش اومدی! 😊"
+        ])
 
     elif "خوبی" in text:
-        return "ممنون، تو چطوری؟ 💗"
+        return random.choice([
+            "عالی‌ام! تو چطوری؟ 💗",
+            "خوبم، تو خوبی؟ 😊",
+            "همه چی روبراهه! 😎"
+        ])
 
     elif "اسمت" in text:
-        return "🤖 من ربات اختصاصی سام هستم!"
-
-    elif "خداحافظ" in text:
-        return "فعلاً! مراقب خودت باش 👋"
-
-    elif "درود" in text:
-        return "درود بر تو! 🌹 خوش اومدی"
+        return "من ربات اختصاصی سام هستم 🤖"
 
     elif "ممنون" in text:
         return "قربون محبتت ❤️"
+
+    elif "خداحافظ" in text:
+        return "فعلاً! مراقب خودت باش 👋"
 
     elif "صبح بخیر" in text:
         return "صبح تو هم بخیر! ☀️"
 
     elif "شب بخیر" in text:
-        return "شب تو هم بخیر! 🌙"
+        return "شب قشنگی داشته باشی 🌙"
 
     elif "دوستت دارم" in text:
         return "چه محبت قشنگی! ❤️"
 
-    elif "ربات" in text:
-        return "🤖 من ربات اختصاصی سام هستم!"
+    elif "سام" in text:
+        return "جانم؟ 😎"
 
     else:
         return random.choice([
-            "جالبه! 😊 بیشتر بگو",
-            "پیامت رو دریافت کردم 💗",
+            "جالبه! بیشتر بگو 😊",
+            "خب خب! دارم گوش می‌دم 👀",
             "چه خبر؟ 🌹",
-            "دارم گوش می‌دم 👀",
-            "بگو ببینم چی شده؟"
+            "پیامت رو دریافت کردم ❤️",
+            "بگو ببینم چی شده؟",
+            "من اینجام! 🤖"
         ])
 
 
 # شروع فعالیت ربات
 def main():
 
-    offset = None
-
     print("Sam Bot is running...")
+
+    offset = None
 
     while True:
 
         try:
 
-            data = {}
+            payload = {
+                "limit": 20
+            }
 
-            if offset:
-                data["offset_id"] = offset
+            if offset is not None:
+                payload["offset_id"] = offset
 
-            result = api_request("getUpdates", data)
+            response = requests.post(
+                API + "getUpdates",
+                json=payload,
+                timeout=30
+            )
+
+            result = response.json()
 
             if result.get("status") == "OK":
 
                 info = result.get("data", {})
+                updates = info.get("updates", [])
 
-                for update in info.get("updates", []):
-
-                    if update.get("type") != "NewMessage":
-                        continue
+                for update in updates:
 
                     msg = update.get("new_message", {})
 
@@ -121,6 +142,13 @@ def main():
                         reply = get_reply(user_text)
 
                         send_message(chat_id, reply)
+
+                        print(
+                            "Message:",
+                            user_text,
+                            "Reply:",
+                            reply
+                        )
 
                 offset = info.get(
                     "next_offset_id",
