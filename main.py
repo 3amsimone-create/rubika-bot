@@ -72,10 +72,10 @@ while True:
                       elif "خداحافظ" in user_text:
                           reply = "فعلاً! مراقب خودت باش 👋"
 
-                    else:
-                        reply = "پیامت رو دریافت کردم ❤️"
+                      else:
+                          reply = "پیامت رو دریافت کردم ❤️"
 
-                    send_message(chat_id, reply)
+                     send_message(chat_id, reply)
 
             offset = info.get("next_offset_id", offset)
 
